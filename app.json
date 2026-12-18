@@ -11,7 +11,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Elige una foto de tu mascota para su perfil en Patitas.",
-          "cameraPermission": false,
+          "cameraPermission": "Patitas usa la cámara para fotografiar a tu mascota y sugerir su especie y raza.",
           "microphonePermission": false
         }
       ]

@@ -496,6 +496,12 @@
     }
   },
   "functions": {
+    "classify-pet": {
+      "enabled": true,
+      "verify_jwt": true,
+      "import_map": "./functions/classify-pet/deno.json",
+      "entrypoint": "./functions/classify-pet/index.ts"
+    },
     "ai": {
       "enabled": true,
       "verify_jwt": true,

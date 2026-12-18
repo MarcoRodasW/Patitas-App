@@ -1,6 +1,6 @@
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { launchImageLibraryAsync } from 'expo-image-picker';
+import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync, type ImagePickerAsset } from 'expo-image-picker';
 import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
@@ -24,17 +24,39 @@ export function formatPetAge({ age, age_months: months }: PetDetails) {
 
 const images = supabase.storage.from('pet-images');
 
-export async function pickPetPhoto() {
+export type Prediction = { species: string | null; breed: string | null };
+
+export function classifyPet(image?: string) {
+  if (!image) throw new Error('No se pudo preparar la imagen.');
+  return supabase.functions.invoke<Prediction>('classify-pet', {
+    body: { image }, timeout: 35000,
+  });
+}
+
+export async function pickPetPhoto(base64 = false) {
   const result = await launchImageLibraryAsync({ mediaTypes: ['images'] });
   if (result.canceled) return null;
-  const { uri, width, height } = result.assets[0];
+  return preparePhoto(result.assets[0], base64);
+}
+
+export async function capturePet(source: 'camera' | 'library') {
+  if (source === 'library') return pickPetPhoto(true);
+  if (Platform.OS !== 'web') {
+    const permission = await requestCameraPermissionsAsync();
+    if (!permission.granted) return 'denied';
+  }
+  const result = await launchCameraAsync({ mediaTypes: ['images'] });
+  if (result.canceled) return null;
+  return preparePhoto(result.assets[0], true);
+}
+
+async function preparePhoto({ uri, width, height }: ImagePickerAsset, base64 = false) {
   const context = ImageManipulator.manipulate(uri);
   if (Math.max(width, height) > 1024) {
     context.resize(width > height ? { width: 1024 } : { height: 1024 });
   }
   const image = await context.renderAsync();
-  const photo = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.82 });
-  return photo.uri;
+  return image.saveAsync({ format: SaveFormat.JPEG, compress: 0.82, base64 });
 }
 
 async function uploadPhoto(userId: string, uri: string) {

@@ -20,6 +20,10 @@ Ejecuta `npm ci`. Configura `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_K
 
 ## Mascotas
 
+Al iniciar sesión sin mascotas, `Onboarding` ofrece registrar la primera o pasar a Inicio. Omitir se aplica a esa sesión. Para probar el permiso de cámara, genera una nueva compilación de desarrollo tras actualizar `app.json`.
+
+La Edge Function autenticada `classify-pet` recibe solo el JPEG en base64 y usa el AI SDK con Gemini para sugerir especie y raza. Requiere el secreto de Supabase `GOOGLE_GENERATIVE_AI_API_KEY`. El usuario puede corregir la sugerencia. La imagen se sube al bucket privado al guardar el perfil.
+
 Las migraciones de `supabase/migrations` ya están aplicadas en el proyecto de Patitas. Las cuentas autenticadas pueden leer, registrar, editar y eliminar sus propias mascotas en `public.pets`. Cada cuenta solo puede acceder a su carpeta del bucket privado `pet-images`.
 
 Desde el detalle se puede editar el perfil o confirmar su eliminación. Al reemplazar o quitar una foto, la app guarda el cambio antes de borrar el archivo anterior. Al eliminar un perfil también quita su favorita local. Si otro perfil usa la foto, se conserva el archivo.

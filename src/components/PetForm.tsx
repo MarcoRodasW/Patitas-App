@@ -10,7 +10,7 @@ import CustomInput from '@/components/CustomInput';
 import { useAuth } from '@/context/AuthContext';
 import PetPhoto from '@/components/PetPhoto';
 import { pastel, radius, spacing, typography, useColors } from '@/theme';
-import { pickPetPhoto, savePet, type Pet } from '@/utils/pets';
+import { classifyPet, pickPetPhoto, savePet, type Pet, type Prediction } from '@/utils/pets';
 
 type Props = {
   pet?: Pet;
@@ -25,10 +25,16 @@ export default function PetForm({ pet, onSaved }: Props) {
   const preview = photo === undefined ? pet?.photoUrl : photo;
   const hasPhoto = photo === undefined ? !!pet?.image_path : !!photo;
   const [name, setName] = useState(pet?.name ?? '');
-  const [breed, setBreed] = useState(pet?.breed ?? '');
+  const [prediction, setPrediction] = useState<Prediction | null>(null);
+  const [manualBreed, setBreed] = useState(pet?.breed ?? undefined);
   const [age, setAge] = useState(pet?.age.toString() ?? '');
   const [months, setMonths] = useState(pet?.age_months?.toString() ?? '');
-  const [species, setSpecies] = useState(pet?.species ?? '');
+  const [manualSpecies, setSpecies] = useState(pet?.species ?? undefined);
+  const species = manualSpecies ?? prediction?.species ?? '';
+  const matches = species.trim().toLowerCase() === prediction?.species?.toLowerCase();
+  const breed = manualBreed ?? (matches ? prediction?.breed ?? '' : '');
+  const [scanMessage, setScanMessage] = useState('');
+  const [scanning, setScanning] = useState(false);
   const [weight, setWeight] = useState(pet?.weight_kg?.toString() ?? '');
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -45,8 +51,24 @@ export default function PetForm({ pet, onSaved }: Props) {
     setError('');
     setPicking(true);
     try {
-      const uri = await pickPetPhoto();
-      if (uri) setPhoto(uri);
+      const result = await pickPetPhoto(!pet);
+      if (!result) return;
+      setPhoto(result.uri);
+      if (pet) return;
+      setPrediction(null);
+      setScanMessage('');
+      setScanning(true);
+      try {
+        const { data, error } = await classifyPet(result.base64);
+        if (error) throw error;
+        setPrediction(data);
+        if (!data?.species) setScanMessage('No distinguimos una mascota. Puedes completar los datos a mano.');
+        else if (!data.breed) setScanMessage('No identificamos la raza. Puedes escribirla o dejarla vacía.');
+      } catch {
+        setScanMessage('No pudimos analizar la foto. Puedes completar los datos a mano.');
+      } finally {
+        setScanning(false);
+      }
     } catch {
       setError('No pudimos abrir esa foto. Prueba con otra imagen.');
     } finally {
@@ -97,10 +119,20 @@ export default function PetForm({ pet, onSaved }: Props) {
                 <View style={styles.photo}><ImagePlus color={pastel.amber.text} size={34} /></View>
               )}
               <Text style={[typography.labelLg, { color: colors.secondary }]}>
-                {picking ? 'Preparando foto…' : hasPhoto ? 'Cambiar foto' : 'Agregar foto (opcional)'}
+                {scanning ? 'Analizando foto…' : picking ? 'Preparando foto…' : hasPhoto ? 'Cambiar foto' : 'Agregar foto (opcional)'}
               </Text>
             </Pressable>
-            {hasPhoto && <Pressable accessibilityRole="button" disabled={busy} onPress={() => setPhoto(null)} hitSlop={6}>
+            {!pet && !scanning && (
+              <Text accessibilityLiveRegion="polite" style={[typography.bodySm, { color: colors.muted, textAlign: 'center' }]}>
+                {scanMessage || (hasPhoto ? 'Revisa la especie y la raza antes de guardar.'
+                  : 'Enviaremos la foto a Gemini para sugerir la especie y la raza.')}
+              </Text>
+            )}
+            {hasPhoto && <Pressable accessibilityRole="button" disabled={busy} onPress={() => {
+              setPhoto(null);
+              setPrediction(null);
+              setScanMessage('');
+            }} hitSlop={6}>
               <Text style={[typography.bodySm, { color: colors.muted }]}>Quitar foto</Text>
             </Pressable>}
           </View>
