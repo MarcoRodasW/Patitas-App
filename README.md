@@ -8,7 +8,8 @@ Ejecuta `npm ci`. Configura `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_K
 - `src/navigation/StackNavigator.tsx` contiene el stack principal. Registra aquí las pantallas que deban abrirse fuera de las pestañas.
 - `src/navigation/StackTabsNavigation.tsx` define las pestañas y sus parámetros.
 - `src/screens/Home.tsx` muestra las mascotas de la cuenta, permite buscar por nombre o raza y guarda las favoritas por cuenta en el dispositivo.
-- `src/screens/Agenda.tsx` mantiene la rutina de ejemplo en memoria durante la sesión.
+- `src/screens/Care.tsx` y la ficha de mascota comparten la lista de cuidados de `src/components/CareList.tsx`.
+- `src/screens/Agenda.tsx` muestra el historial de cuidados realizados por fecha y mascota.
 - `src/screens/AddPet.tsx` y `src/screens/EditPet.tsx` comparten `src/components/PetForm.tsx`. La foto, especie, raza y peso en kg son opcionales.
 - `src/screens/PetDetail.tsx` muestra la ficha al tocar una tarjeta. Comparte las favoritas con Inicio mediante `src/navigation/HomeStack.tsx`.
 - `src/utils/supabase.ts` configura el cliente y la persistencia de sesión con AsyncStorage.
@@ -26,6 +27,14 @@ Desde el detalle se puede editar el perfil o confirmar su eliminación. Al reemp
 Para mascotas menores de un año se guarda `age = 0`. Si se conoce la edad en meses, `age_months` admite valores de 0 a 11. Los perfiles previos conservan los datos originales.
 
 La app convierte las fotos a JPEG de hasta 1024 px por lado. Guarda la ruta en `image_path` y genera enlaces de lectura de una hora al cargar la lista. El bucket admite JPEG de hasta 5 MiB. Una edad de 0 indica menos de un año.
+
+## Cuidados
+
+Cada cuidado de `pet_cares` empieza el día local de su registro. Los diarios se renuevan a medianoche, los semanales cada siete días y los mensuales en el día original o el último día del mes si es más corto. Un cuidado del 31 de enero se renueva el último día de febrero y luego el 31 de marzo.
+
+La clave de `care_completions` permite una marca por cuidado y período. Desmarcar quita solo la marca actual. Archivar oculta la tarea y conserva el historial. Eliminar la mascota borra sus cuidados y registros. Las políticas RLS siguen la propiedad de la mascota.
+
+Ejecuta `node --test tests/carePeriod.test.mjs` con Node 22.18 o posterior para comprobar el calendario.
 
 ## Recuperación de contraseña
 

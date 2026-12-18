@@ -8,7 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import FavoriteButton from '@/components/FavoriteButton';
-import CustomButton from '@/components/CustomButton';
+import CareList from '@/components/CareList';
 import DeletePetDialog from '@/components/DeletePetDialog';
 import PetPhoto from '@/components/PetPhoto';
 import { useFavoritePets } from '@/hooks/useFavoritePets';
@@ -39,16 +39,29 @@ export default function PetDetail({ navigation, route }: Props) {
   ];
 
   return (
-    <ScrollView contentContainerStyle={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <View style={[styles.hero, { backgroundColor: background }]}>
         <PetPhoto uri={pet.photoUrl} background={background} />
         <View style={[styles.actions, { top: insets.top + spacing.lg }]}>
           <Pressable
             accessibilityRole="button" accessibilityLabel="Volver" onPress={navigation.goBack}
-            style={({ pressed }) => [styles.back, { opacity: pressed ? 0.7 : 1 }]}>
+            style={({ pressed }) => [styles.action, { opacity: pressed ? 0.7 : 1 }]}>
             <ChevronLeft size={21} color="#1E1E1E" />
           </Pressable>
-          <FavoriteButton pet={pet} />
+          <View style={styles.tools}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Editar mascota"
+              onPress={() => navigation.navigate('EditPet', { pet, background })}
+              style={({ pressed }) => [styles.action, { opacity: pressed ? 0.7 : 1 }]}>
+              <Pencil size={18} color="#1E1E1E" />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Eliminar mascota"
+              onPress={() => setConfirming(true)}
+              style={({ pressed }) => [styles.action, { opacity: pressed ? 0.7 : 1 }]}>
+              <Trash2 size={18} color="#BA1A1A" />
+            </Pressable>
+            <FavoriteButton pet={pet} />
+          </View>
         </View>
       </View>
       <View style={[styles.panel, { backgroundColor: colors.background }]}>
@@ -75,6 +88,7 @@ export default function PetDetail({ navigation, route }: Props) {
             </View>
           ))}
         </View>
+        <CareList petId={pet.id} />
         {route.params.cleanupFailed && (
           <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.error }]}>
             Guardamos los cambios, pero no pudimos borrar la foto anterior del almacenamiento.
@@ -85,15 +99,6 @@ export default function PetDetail({ navigation, route }: Props) {
             No pudimos guardar tus favoritas en este dispositivo.
           </Text>
         )}
-        <View style={{ gap: spacing.sm }}>
-          <CustomButton label="Editar mascota" icon={Pencil}
-            onPress={() => navigation.navigate('EditPet', { pet, background })} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Eliminar mascota"
-            style={styles.remove} onPress={() => setConfirming(true)}>
-            <Trash2 size={18} color={colors.error} />
-            <Text style={[typography.labelLg, { color: colors.error }]}>Eliminar mascota</Text>
-          </Pressable>
-        </View>
         {confirming && (
           <DeletePetDialog pet={pet} onCancel={() => setConfirming(false)} onDeleted={onDeleted} />
         )}
@@ -106,7 +111,7 @@ const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1 },
   hero: { width: '100%', aspectRatio: 1.32, overflow: 'hidden' },
   actions: { position: 'absolute', left: spacing.page, right: spacing.page, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  back: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  action: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   panel: { marginTop: -spacing.section, borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, padding: spacing.page, gap: spacing.xl, flexGrow: 1 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   name: { flexDirection: 'row', flexGrow: 1, flexShrink: 1, alignItems: 'center', gap: spacing.sm, maxWidth: '100%' },
@@ -115,5 +120,5 @@ const styles = StyleSheet.create({
   traits: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   trait: { flexBasis: 82, flexGrow: 1, borderRadius: radius.xl, padding: spacing.md, gap: spacing.xs },
   compact: { fontSize: 16, lineHeight: 22 },
-  remove: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

@@ -40,7 +40,7 @@ export default function DeletePetDialog({ pet, onCancel, onDeleted }: Props) {
               ¿Eliminar a {pet.name}?
             </Text>
             <Text style={[typography.bodyMd, { color: colors.muted }]}>
-              Se eliminará su perfil{pet.image_path ? ' y su foto' : ''}. Esta acción no se puede deshacer.
+              Se eliminarán su perfil, sus cuidados{pet.image_path ? ', su foto' : ''} y su historial. Esta acción no se puede deshacer.
             </Text>
             {failed && (
               <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.error }]}>

@@ -1,99 +1,82 @@
-import PawPrint from 'lucide-react-native/icons/paw-print';
-import Plus from 'lucide-react-native/icons/plus';
-import { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import Check from 'lucide-react-native/icons/check';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Card from '@/components/Card';
-import Checkbox from '@/components/Checkbox';
 import CustomButton from '@/components/CustomButton';
-import CustomInput from '@/components/CustomInput';
 import { pastel, radius, spacing, typography, useColors } from '@/theme';
+import { supabase } from '@/utils/supabase';
 
-const initialTasks = [
-  { label: 'Servir el desayuno', checked: true },
-  { label: 'Cambiar el agua', checked: false },
-  { label: 'Salir a pasear', checked: false },
-];
+const pageSize = 30;
+
+async function history(offset: number, signal: AbortSignal) {
+  const { data, error } = await supabase.from('care_completions')
+    .select('care_id,period_start,completed_at,pet_cares!inner(title,pets!inner(name))')
+    .order('completed_at', { ascending: false }).order('care_id')
+    .range(offset, offset + pageSize).abortSignal(signal);
+  if (error) throw error;
+  return data as unknown as { care_id: string; period_start: string; completed_at: string; pet_cares: { title: string; pets: { name: string } } }[];
+}
 
 export default function Agenda() {
   const colors = useColors();
-  const [tasks, setTasks] = useState(initialTasks);
-  const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  const [items, setItems] = useState<Awaited<ReturnType<typeof history>>>([]);
+  const [status, setStatus] = useState<'loading' | 'error' | 'more' | 'end'>('loading');
+  const current = useRef<AbortController | null>(null);
 
-  const completed = tasks.filter(task => task.checked).length;
-  const tone = completed === tasks.length ? 'mint' : 'amber';
-  const ink = pastel[tone].text;
+  const load = useCallback(async (offset: number) => {
+    current.current?.abort();
+    const request = new AbortController();
+    current.current = request;
+    setStatus('loading');
+    try {
+      const rows = await history(offset, request.signal);
+      if (request.signal.aborted) return;
+      setItems(previous => [...(offset ? previous : []), ...rows.slice(0, pageSize)]);
+      setStatus(rows.length > pageSize ? 'more' : 'end');
+    } catch {
+      if (!request.signal.aborted) setStatus('error');
+    }
+  }, []);
 
-  function addTask() {
-    const label = name.trim();
-    if (!label) {
-      setError('Escribe el cuidado que quieres agregar.');
-      return;
-    }
-    if (tasks.some(task => task.label.toLowerCase() === label.toLowerCase())) {
-      setError('Este cuidado ya está en tu lista.');
-      return;
-    }
-    setTasks([...tasks, { label, checked: false }]);
-    setName('');
-    Keyboard.dismiss();
-  }
+  useFocusEffect(useCallback(() => {
+    void load(0);
+    return () => current.current?.abort();
+  }, [load]));
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.fill}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
-        <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-          <Text style={[typography.displayMobile, { color: colors.primary }]}>Agenda</Text>
-          <Card tone={tone} style={styles.banner}>
-            <View style={styles.row}>
-              <Text style={[typography.headlineMd, { color: ink, flex: 1 }]}>
-                {completed === tasks.length ? '¡Todo listo por hoy!' : 'Cuidados de hoy'}
-              </Text>
-              <Text accessibilityLiveRegion="polite" style={[typography.monoSm, { color: ink }]}>
-                {completed} de {tasks.length}
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
+      <FlatList
+        contentContainerStyle={{ width: '100%', maxWidth: 560, alignSelf: 'center', padding: spacing.page, gap: spacing.lg }}
+        ListHeaderComponent={<View style={{ gap: spacing.sm }}>
+          <Text accessibilityRole="header" style={[typography.displayMobile, { color: colors.text }]}>Agenda</Text>
+          <Text style={[typography.bodyLg, { color: colors.muted }]}>Historial de cuidados realizados</Text>
+        </View>}
+        data={items}
+        keyExtractor={row => row.care_id + row.period_start}
+        renderItem={({ item }) => (
+          <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ backgroundColor: pastel.mint.background, borderRadius: radius.full, padding: spacing.sm }}>
+              <Check size={20} color={pastel.mint.text} />
+            </View>
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <Text style={[typography.titleLg, { color: colors.text }]}>{item.pet_cares.title}</Text>
+              <Text style={[typography.bodyMd, { color: colors.secondary }]}>{item.pet_cares.pets.name}</Text>
+              <Text style={[typography.bodySm, { color: colors.muted }]}>
+                {new Date(item.completed_at).toLocaleString('es-HN', { dateStyle: 'medium', timeStyle: 'short' })}
               </Text>
             </View>
-            <View style={[styles.track, { backgroundColor: ink + '20' }]}>
-              <View style={[styles.track, { backgroundColor: ink, width: `${completed / tasks.length * 100}%` }]} />
-            </View>
           </Card>
-
-          <Card style={{ gap: spacing.xs }}>
-            <Text style={[typography.titleLg, { color: colors.text }]}>Mi rutina</Text>
-            {tasks.map(task => (
-              <Checkbox
-                key={task.label}
-                {...task}
-                onChange={checked => setTasks(tasks.map(item => item === task ? { ...item, checked } : item))}
-              />
-            ))}
-          </Card>
-
-          <View style={{ gap: spacing.lg }}>
-            <CustomInput
-              label="Nuevo cuidado"
-              icon={PawPrint}
-              placeholder="Ej. Cepillar el pelaje"
-              value={name}
-              error={error}
-              onChangeText={text => { setName(text); setError(''); }}
-              onSubmitEditing={addTask}
-              returnKeyType="done"
-            />
-            <CustomButton label="Agregar cuidado" icon={Plus} onPress={addTask} />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        )}
+        ListEmptyComponent={status === 'end' ? <Text style={[typography.bodyMd, { color: colors.muted }]}>
+          Cuando marques un cuidado como realizado, aparecerá aquí.
+        </Text> : undefined}
+        ListFooterComponent={status === 'loading' ? <ActivityIndicator color={colors.primary} />
+          : status === 'end' ? undefined : <CustomButton label={status === 'more' ? 'Ver más' : 'Reintentar'}
+            onPress={() => load(status === 'more' ? items.length : 0)} />}
+      />
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  page: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: spacing.page, gap: spacing.xl },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  banner: { padding: spacing.xl, gap: spacing.lg },
-  track: { height: 8, borderRadius: radius.full },
-});

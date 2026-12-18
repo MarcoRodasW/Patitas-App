@@ -1,5 +1,7 @@
 import House from 'lucide-react-native/icons/house';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
+import HeartPulse from 'lucide-react-native/icons/heart-pulse';
+import Care from '@/screens/Care';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +12,7 @@ import { pastel, radius, typography, useColors } from '@/theme';
 export type TabsParamList = {
   Home: undefined;
   Agenda: undefined;
+  Care: undefined;
 };
 
 const Tabs = createBottomTabNavigator<TabsParamList>();
@@ -27,7 +30,7 @@ export default function TabsNavigator() {
       tabBarInactiveTintColor: colors.muted,
       tabBarLabelStyle: typography.labelMd,
       tabBarIcon: ({ focused, color }) => {
-        const Icon = route.name === 'Home' ? House : CalendarDays;
+        const Icon = { Home: House, Agenda: CalendarDays, Care: HeartPulse }[route.name];
         const ink = focused ? pastel.pink.text : color;
         return (
           <View style={{
@@ -41,6 +44,7 @@ export default function TabsNavigator() {
     })}>
       <Tabs.Screen name="Home" component={HomeStack} options={{ title: 'Inicio' }} />
       <Tabs.Screen name="Agenda" component={Agenda} />
+      <Tabs.Screen name="Care" component={Care} options={{ title: 'Cuidados' }} />
     </Tabs.Navigator>
   );
 }
