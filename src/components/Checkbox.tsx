@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Check from 'lucide-react-native/icons/check';
 import { Pressable, Text, View } from 'react-native';
 import { radius, spacing, typography, useColors } from '@/theme';
 
@@ -28,7 +28,7 @@ export default function Checkbox({ label, checked, onChange, disabled }: Checkbo
         borderColor: checked ? colors.primary : colors.outline,
         backgroundColor: checked ? colors.primary : 'transparent',
       }}>
-        {checked && <Ionicons name="checkmark" size={18} color={colors.onPrimary} />}
+        {checked && <Check size={18} color={colors.onPrimary} />}
       </View>
       <Text style={[typography.bodyLg, {
         flex: 1, color: checked ? colors.muted : colors.text,

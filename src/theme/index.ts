@@ -2,15 +2,13 @@ import { Capriola_400Regular } from '@expo-google-fonts/capriola/400Regular';
 import { DMMono_400Regular } from '@expo-google-fonts/dm-mono/400Regular';
 import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
 import { Fredoka_700Bold } from '@expo-google-fonts/fredoka/700Bold';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useColorScheme } from 'react-native';
+import { useTheme } from '@/context/ThemeContext';
 
 export const fontAssets = {
   Fredoka: Fredoka_600SemiBold,
   FredokaBold: Fredoka_700Bold,
   Capriola: Capriola_400Regular,
   DMMono: DMMono_400Regular,
-  ...Ionicons.font,
 };
 
 const light = {
@@ -25,7 +23,7 @@ const dark = {
 };
 
 export function useColors() {
-  return useColorScheme() === 'dark' ? dark : light;
+  return useTheme().theme === 'dark' ? dark : light;
 }
 
 export const accent = '#F5A623';

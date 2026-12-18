@@ -1,17 +1,17 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import type { LucideIcon } from 'lucide-react-native';
 import { useState, type ComponentProps } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { radius, spacing, surfaceStyle, typography, useColors } from '@/theme';
 
 export type InputProps = ComponentProps<typeof TextInput> & {
   label: string;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: LucideIcon;
   error?: string;
   hint?: string;
 };
 
 export default function CustomInput({
-  label, icon, error, hint, style, onFocus, onBlur, ...props
+  label, icon: Icon, error, hint, style, onFocus, onBlur, ...props
 }: InputProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
@@ -25,8 +25,9 @@ export default function CustomInput({
         flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
         paddingHorizontal: spacing.lg, opacity: props.editable === false || props.readOnly ? 0.6 : 1,
       }}>
-        {icon && <Ionicons name={icon} color={colors.muted} size={20} />}
+        {Icon && <Icon color={colors.muted} size={20} />}
         <TextInput
+          keyboardAppearance={colors.dark ? 'dark' : 'light'}
           accessibilityLabel={label}
           accessibilityHint={error || hint}
           placeholderTextColor={colors.outline}

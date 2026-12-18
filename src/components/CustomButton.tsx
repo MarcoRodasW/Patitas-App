@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import type { LucideIcon } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, Text, type PressableProps } from 'react-native';
 import { useBubbles } from '@/hooks/useBubbles';
 import { radius, spacing, typography, useColors } from '@/theme';
@@ -7,12 +7,12 @@ export type ButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
   loading?: boolean;
 } & (
-  | { iconOnly: true; icon: keyof typeof Ionicons.glyphMap }
-  | { iconOnly?: false; icon?: keyof typeof Ionicons.glyphMap }
+  | { iconOnly: true; icon: LucideIcon }
+  | { iconOnly?: false; icon?: LucideIcon }
 );
 
 export default function CustomButton({
-  label, icon, iconOnly, loading, disabled, style, ...props
+  label, icon: Icon, iconOnly, loading, disabled, style, ...props
 }: ButtonProps) {
   const colors = useColors();
   const { bubbles, addBubble, reduceMotion } = useBubbles(colors.onPrimary);
@@ -44,7 +44,7 @@ export default function CustomButton({
       {bubbles}
       {loading ? <ActivityIndicator color={colors.onPrimary} /> : (
         <>
-          {icon && <Ionicons name={icon} size={20} color={colors.onPrimary} />}
+          {Icon && <Icon size={20} color={colors.onPrimary} />}
           {!iconOnly && <Text style={[typography.labelLg, { color: colors.onPrimary, flexShrink: 1 }]}>{label}</Text>}
         </>
       )}

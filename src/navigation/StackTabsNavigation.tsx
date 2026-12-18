@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import House from 'lucide-react-native/icons/house';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Home from '@/screens/Home';
 import { typography, useColors } from '@/theme';
@@ -25,7 +25,7 @@ export default function TabsNavigator() {
         component={Home}
         options={{
           title: 'Inicio',
-          tabBarIcon: ({ size, color }) => <Ionicons name="home" size={size} color={color} />,
+          tabBarIcon: ({ size, color }) => <House size={size} color={color} />,
         }}
       />
     </Tabs.Navigator>
