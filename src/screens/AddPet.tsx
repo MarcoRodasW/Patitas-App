@@ -19,12 +19,19 @@ export default function AddPet({ navigation }: NativeStackScreenProps<RootStackP
   const [name, setName] = useState('');
   const [breed, setBreed] = useState('');
   const [age, setAge] = useState('');
+  const [months, setMonths] = useState('');
+  const [species, setSpecies] = useState('');
+  const [weight, setWeight] = useState('');
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
   const busy = saving || picking;
   const validAge = /^\d{1,3}$/.test(age);
+  const underOneYear = validAge && Number(age) === 0;
+  const validMonths = !underOneYear || !months || (/^\d{1,2}$/.test(months) && Number(months) < 12);
+  const kg = weight.trim().replace(',', '.');
+  const validWeight = !kg || (/^\d{1,4}(\.\d{1,3})?$/.test(kg) && Number(kg) > 0);
 
   async function choosePhoto() {
     setError('');
@@ -42,11 +49,13 @@ export default function AddPet({ navigation }: NativeStackScreenProps<RootStackP
   async function save() {
     setSubmitted(true);
     setError('');
-    if (!session || !name.trim() || !validAge || busy) return;
+    if (!session || !name.trim() || !validAge || !validMonths || !validWeight || busy) return;
     setSaving(true);
     try {
       await createPet(session.user.id, {
         name: name.trim(), breed: breed.trim() || null, age: Number(age),
+        age_months: underOneYear && months ? Number(months) : null,
+        species: species.trim() || null, weight_kg: kg ? Number(kg) : null,
       }, photo);
       if (navigation.isFocused()) navigation.goBack();
     } catch {
@@ -83,11 +92,21 @@ export default function AddPet({ navigation }: NativeStackScreenProps<RootStackP
           <CustomInput label="Nombre" placeholder="Ej. Luna" value={name} onChangeText={setName}
             maxLength={80} editable={!saving} autoCapitalize="words"
             error={submitted && !name.trim() ? 'Escribe el nombre de tu mascota.' : undefined} />
+          <CustomInput label="Especie (opcional)" placeholder="Ej. Gato" value={species}
+            onChangeText={setSpecies} maxLength={40} editable={!saving} />
           <CustomInput label="Raza (opcional)" placeholder="Ej. Mestiza" value={breed}
             onChangeText={setBreed} maxLength={80} editable={!saving} />
           <CustomInput label="Edad en años" placeholder="Ej. 3" value={age} onChangeText={setAge}
             inputMode="numeric" editable={!saving} hint="Si tiene menos de un año, escribe 0."
             error={submitted && !validAge ? 'Escribe la edad en años cumplidos, sin decimales.' : undefined} />
+          {underOneYear && (
+            <CustomInput label="Meses cumplidos (opcional)" placeholder="Ej. 8" value={months}
+              onChangeText={setMonths} inputMode="numeric" editable={!saving}
+              error={submitted && !validMonths ? 'Escribe un número del 0 al 11.' : undefined} />
+          )}
+          <CustomInput label="Peso en kg (opcional)" placeholder="Ej. 3,4" value={weight}
+            onChangeText={setWeight} inputMode="decimal" editable={!saving}
+            error={submitted && !validWeight ? 'Escribe un peso positivo con hasta tres decimales.' : undefined} />
           {!!error && <Text accessibilityRole="alert" style={[typography.bodyMd, { color: colors.error }]}>{error}</Text>}
           <CustomButton label="Guardar mascota" loading={saving} disabled={picking} onPress={save} showArrow />
         </ScrollView>

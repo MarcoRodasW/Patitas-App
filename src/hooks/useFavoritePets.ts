@@ -1,7 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 
-export function useFavoritePets(userId?: string) {
+export const FavoritePetsContext = createContext<ReturnType<typeof useFavoritePetsState> | null>(null);
+
+export function useFavoritePets() {
+  const state = useContext(FavoritePetsContext);
+  if (!state) throw new Error('useFavoritePets requiere FavoritePetsContext.');
+  return state;
+}
+
+export function useFavoritePetsState(userId?: string) {
   const key = '@patitas/favorites/' + userId;
   const [favorites, setFavorites] = useState<string[]>([]);
   const [storageError, setStorageError] = useState(false);

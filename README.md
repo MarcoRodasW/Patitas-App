@@ -9,7 +9,8 @@ Ejecuta `npm ci`. Configura `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_K
 - `src/navigation/StackTabsNavigation.tsx` define las pestañas y sus parámetros.
 - `src/screens/Home.tsx` muestra las mascotas de la cuenta, permite buscar por nombre o raza y guarda las favoritas por cuenta en el dispositivo.
 - `src/screens/Agenda.tsx` mantiene la rutina de ejemplo en memoria durante la sesión.
-- `src/screens/AddPet.tsx` registra nombre, edad en años cumplidos, raza opcional y foto opcional.
+- `src/screens/AddPet.tsx` registra nombre y edad. La foto, especie, raza y peso en kg son opcionales.
+- `src/screens/PetDetail.tsx` muestra la ficha al tocar una tarjeta. Comparte las favoritas con Inicio mediante `src/navigation/HomeStack.tsx`.
 - `src/utils/supabase.ts` configura el cliente y la persistencia de sesión con AsyncStorage.
 - `src/context/AuthContext.tsx` restaura la sesión, escucha los cambios de autenticación y procesa enlaces de recuperación.
 - `src/screens/Login.tsx` y `src/screens/Register.tsx` comparten los controles de `src/components/auth`. El stack muestra las pestañas solo con una sesión activa.
@@ -18,7 +19,9 @@ Ejecuta `npm ci`. Configura `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_K
 
 ## Mascotas
 
-La migración en `supabase/migrations` crea `public.pets` y el bucket privado `pet-images`. Ya está aplicada en el proyecto de Patitas. Las cuentas autenticadas pueden leer y registrar sus propias mascotas. Cada cuenta solo puede acceder a su carpeta de fotos.
+Las migraciones de `supabase/migrations` ya están aplicadas en el proyecto de Patitas. Las cuentas autenticadas pueden leer y registrar sus propias mascotas en `public.pets`. Cada cuenta solo puede acceder a su carpeta del bucket privado `pet-images`.
+
+Para mascotas menores de un año se guarda `age = 0`. Si se conoce la edad en meses, `age_months` admite valores de 0 a 11. Los perfiles previos conservan los datos originales.
 
 La app convierte las fotos a JPEG de hasta 1024 px por lado. Guarda la ruta en `image_path` y genera enlaces de lectura de una hora al cargar la lista. El bucket admite JPEG de hasta 5 MiB. Una edad de 0 indica menos de un año.
 

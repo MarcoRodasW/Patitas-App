@@ -21,6 +21,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useFavoritePets } from '@/hooks/useFavoritePets';
 import type { RootStackParamList } from '@/navigation/StackNavigator';
+import type { HomeStackParamList } from '@/navigation/HomeStack';
 import { accent, pastel, radius, spacing, typography, useColors } from '@/theme';
 import { getPets, type Pet } from '@/utils/pets';
 
@@ -34,10 +35,10 @@ function normalize(value: string) {
 export default function Home() {
   const colors = useColors();
   const { toggleTheme } = useTheme();
-  const { signOut, session } = useAuth();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { signOut } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList & RootStackParamList>>();
   const focused = useIsFocused();
-  const { favorites, toggleFavorite, storageError } = useFavoritePets(session?.user.id);
+  const { favorites, storageError } = useFavoritePets();
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [filter, setFilter] = useState<typeof filters[number]>('Todas');
@@ -95,14 +96,13 @@ export default function Home() {
         columnWrapperStyle={styles.columns}
         refreshing={status === 'loading' && pets.length > 0}
         onRefresh={refreshPets}
-        renderItem={({ item, index }) => (
-          <PetCard
-            pet={item}
-            favorite={favorites.includes(item.id)}
-            onToggle={() => toggleFavorite(item.id)}
-            background={backgrounds[index % backgrounds.length].background}
-          />
-        )}
+        renderItem={({ item, index }) => {
+          const { background } = backgrounds[index % backgrounds.length];
+          return (
+            <PetCard pet={item} background={background}
+              onOpen={() => navigation.navigate('PetDetail', { pet: item, background })} />
+          );
+        }}
         ListHeaderComponent={
           <View style={{ gap: spacing.lg }}>
             <View style={styles.row}>

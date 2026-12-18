@@ -4,7 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Agenda from '@/screens/Agenda';
-import Home from '@/screens/Home';
+import HomeStack from './HomeStack';
 import { pastel, radius, typography, useColors } from '@/theme';
 
 export type TabsParamList = {
@@ -39,7 +39,7 @@ export default function TabsNavigator() {
         );
       },
     })}>
-      <Tabs.Screen name="Home" component={Home} options={{ title: 'Inicio' }} />
+      <Tabs.Screen name="Home" component={HomeStack} options={{ title: 'Inicio' }} />
       <Tabs.Screen name="Agenda" component={Agenda} />
     </Tabs.Navigator>
   );

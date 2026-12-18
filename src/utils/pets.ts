@@ -5,8 +5,22 @@ import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
 
-type PetDetails = { name: string; breed: string | null; age: number };
+type PetDetails = {
+  name: string;
+  breed: string | null;
+  age: number;
+  age_months: number | null;
+  species: string | null;
+  weight_kg: number | null;
+};
 export type Pet = PetDetails & { id: string; image_path: string | null; photoUrl?: string | null };
+
+export function formatPetAge({ age, age_months: months }: PetDetails) {
+  if (age > 0) return age === 1 ? '1 año' : age + ' años';
+  if (months == null) return 'Menos de un año';
+  if (months === 0) return 'Menos de un mes';
+  return months === 1 ? '1 mes' : months + ' meses';
+}
 
 const images = supabase.storage.from('pet-images');
 
@@ -48,7 +62,8 @@ export async function createPet(userId: string, pet: PetDetails, photo: string |
 
 export async function getPets(signal: AbortSignal): Promise<Pet[]> {
   const { data, error } = await supabase.from('pets')
-    .select('id, name, breed, age, image_path').order('name').abortSignal(signal);
+    .select('id, name, breed, age, age_months, species, weight_kg, image_path')
+    .order('name').abortSignal(signal);
   if (error) throw error;
 
   const paths = data.flatMap(pet => pet.image_path ? [pet.image_path] : []);
