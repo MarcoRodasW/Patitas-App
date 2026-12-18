@@ -40,6 +40,12 @@ La clave de `care_completions` permite una marca por cuidado y período. Desmarc
 
 Ejecuta `node --test tests/carePeriod.test.mjs` con Node 22.18 o posterior para comprobar el calendario.
 
+## Veterinarias
+
+La pestaña `src/screens/Vets.tsx` muestra las veterinarias cercanas sin claves de API. El mapa usa MapLibre con teselas de OpenFreeMap dentro de un WebView (`VetMap.tsx`) o un iframe (`VetMap.web.tsx`). Las veterinarias de Honduras están en `src/data/vets.json`, así que la lista funciona sin red. OpenFreeMap solo recibe las teselas de la zona visible. Provienen de Overture Maps (datos de Meta, licencia CDLA Permissive 2.0).
+
+Para actualizarlas o corregir el filtro, sigue las instrucciones de `scripts/update-vets.mjs`. Ejecuta `node --test tests/vets.test.mjs` para comprobar los datos. El texto del permiso de ubicación requiere una nueva compilación de desarrollo.
+
 ## Recuperación de contraseña
 
 En Supabase, abre **Authentication → URL Configuration → Redirect URLs**. Agrega `patitasapp://reset-password` para la app instalada y la URL web de cada entorno con el sufijo `/?recovery=1`, por ejemplo `http://localhost:8081/?recovery=1` si Expo usa ese puerto. Comprueba que la plantilla de recuperación use el enlace de confirmación de Supabase.
