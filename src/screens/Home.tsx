@@ -1,5 +1,5 @@
 import { useIsFocused, useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import LogOut from 'lucide-react-native/icons/log-out';
 import Moon from 'lucide-react-native/icons/moon';
 import PawPrint from 'lucide-react-native/icons/paw-print';
@@ -32,7 +32,7 @@ function normalize(value: string) {
   return value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-export default function Home() {
+export default function Home({ route }: NativeStackScreenProps<HomeStackParamList, 'PetList'>) {
   const colors = useColors();
   const { toggleTheme } = useTheme();
   const { signOut } = useAuth();
@@ -68,6 +68,7 @@ export default function Home() {
 
   const query = normalize(search);
   const visiblePets = pets.filter(pet => {
+    if (pet.id === route.params?.deletedId) return false;
     if (filter === 'Favoritas' && !favorites.includes(pet.id)) return false;
     if (filter === 'Sin foto' && pet.image_path) return false;
     return normalize(pet.name + ' ' + (pet.breed ?? '')).includes(query);
@@ -160,6 +161,11 @@ export default function Home() {
               <Text style={[typography.headlineMd, { color: colors.primary, flex: 1 }]}>Tus mascotas</Text>
               <CustomButton iconOnly icon={Plus} label="Agregar mascota" onPress={addPet} />
             </View>
+            {route.params?.cleanupFailed && (
+              <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.error }]}>
+                Eliminamos el perfil, pero no pudimos borrar su foto del almacenamiento.
+              </Text>
+            )}
             {storageError && (
               <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.error }]}>
                 No pudimos guardar tus favoritas en este dispositivo.

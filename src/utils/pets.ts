@@ -37,27 +37,63 @@ export async function pickPetPhoto() {
   return photo.uri;
 }
 
-export async function createPet(userId: string, pet: PetDetails, photo: string | null) {
-  let path: string | null = null;
-  if (photo) {
-    const bytes = Platform.OS === 'web'
-      ? await (await fetch(photo)).arrayBuffer()
-      : await new File(photo).arrayBuffer();
-    const { data, error } = await images.upload(`${userId}/${Date.now()}.jpg`, bytes, {
-      contentType: 'image/jpeg',
-    });
-    if (error) throw error;
-    path = data.path;
-  }
-
-  const { error, status } = await supabase.from('pets').insert({
-    ...pet, user_id: userId, image_path: path,
+async function uploadPhoto(userId: string, uri: string) {
+  const bytes = Platform.OS === 'web'
+    ? await (await fetch(uri)).arrayBuffer()
+    : await new File(uri).arrayBuffer();
+  const { data, error } = await images.upload(`${userId}/${Date.now()}.jpg`, bytes, {
+    contentType: 'image/jpeg',
   });
+  if (error) throw error;
+  return data.path;
+}
+
+async function removeUnusedPhoto(path: string) {
+  try {
+    const { data, error } = await supabase.from('pets').select('id').eq('image_path', path).limit(1);
+    if (error) return false;
+    if (data.length) return true;
+    const result = await images.remove([path]);
+    return !result.error;
+  } catch {
+    return false;
+  }
+}
+
+// Undefined keeps the current file, null removes it, and a local URI replaces it.
+export async function savePet(
+  userId: string, pet: PetDetails, photo: string | null | undefined, original?: Pet,
+): Promise<{ pet: Pet; cleanupFailed: boolean }> {
+  const uploaded = photo ? await uploadPhoto(userId, photo) : null;
+  const path = photo === undefined ? original?.image_path ?? null : uploaded;
+  const fields = { ...pet, image_path: path };
+  const table = supabase.from('pets');
+  const request = original
+    ? table.update(fields).eq('id', original.id).eq('user_id', userId)
+    : table.insert({ ...fields, user_id: userId });
+
+  // Do not overwrite a photo that changed on another device during editing.
+  if (original) {
+    if (original.image_path) request.eq('image_path', original.image_path);
+    else request.is('image_path', null);
+  }
+  const { data, error, status } = await request.select('id').single();
   if (error) {
-    // A network timeout can occur after the insert has committed.
-    if (path && status >= 400 && status < 500) await images.remove([path]);
+    if (uploaded && status >= 400 && status < 500) await removeUnusedPhoto(uploaded);
     throw error;
   }
+
+  const oldPath = original?.image_path;
+  const cleanupFailed = !!oldPath && oldPath !== path && !(await removeUnusedPhoto(oldPath));
+  const photoUrl = photo === undefined ? original?.photoUrl : photo;
+  return { pet: { ...fields, id: data.id, photoUrl }, cleanupFailed };
+}
+
+export async function deletePet(id: string) {
+  const { data, error } = await supabase.from('pets').delete().eq('id', id)
+    .select('image_path').single();
+  if (error) throw error;
+  return { cleanupFailed: !!data.image_path && !(await removeUnusedPhoto(data.image_path)) };
 }
 
 export async function getPets(signal: AbortSignal): Promise<Pet[]> {

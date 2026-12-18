@@ -1,10 +1,15 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import PawPrint from 'lucide-react-native/icons/paw-print';
+import Pencil from 'lucide-react-native/icons/pencil';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import FavoriteButton from '@/components/FavoriteButton';
+import CustomButton from '@/components/CustomButton';
+import DeletePetDialog from '@/components/DeletePetDialog';
 import PetPhoto from '@/components/PetPhoto';
 import { useFavoritePets } from '@/hooks/useFavoritePets';
 import type { HomeStackParamList } from '@/navigation/HomeStack';
@@ -18,7 +23,15 @@ export default function PetDetail({ navigation, route }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { storageError } = useFavoritePets();
+  const { favorites, toggleFavorite, storageError } = useFavoritePets();
+  const [confirming, setConfirming] = useState(false);
+
+  function onDeleted(cleanupFailed: boolean) {
+    if (favorites.includes(pet.id)) toggleFavorite(pet.id);
+    setConfirming(false);
+    navigation.popTo('PetList', { deletedId: pet.id, cleanupFailed });
+  }
+
   const traits = [
     { label: 'Raza', value: pet.breed || 'Sin dato', tone: pastel.pink },
     { label: 'Edad', value: formatPetAge(pet), tone: pastel.amber },
@@ -62,10 +75,27 @@ export default function PetDetail({ navigation, route }: Props) {
             </View>
           ))}
         </View>
+        {route.params.cleanupFailed && (
+          <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.error }]}>
+            Guardamos los cambios, pero no pudimos borrar la foto anterior del almacenamiento.
+          </Text>
+        )}
         {storageError && (
           <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.error }]}>
             No pudimos guardar tus favoritas en este dispositivo.
           </Text>
+        )}
+        <View style={{ gap: spacing.sm }}>
+          <CustomButton label="Editar mascota" icon={Pencil}
+            onPress={() => navigation.navigate('EditPet', { pet, background })} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Eliminar mascota"
+            style={styles.remove} onPress={() => setConfirming(true)}>
+            <Trash2 size={18} color={colors.error} />
+            <Text style={[typography.labelLg, { color: colors.error }]}>Eliminar mascota</Text>
+          </Pressable>
+        </View>
+        {confirming && (
+          <DeletePetDialog pet={pet} onCancel={() => setConfirming(false)} onDeleted={onDeleted} />
         )}
       </View>
     </ScrollView>
@@ -85,4 +115,5 @@ const styles = StyleSheet.create({
   traits: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   trait: { flexBasis: 82, flexGrow: 1, borderRadius: radius.xl, padding: spacing.md, gap: spacing.xs },
   compact: { fontSize: 16, lineHeight: 22 },
+  remove: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
 });

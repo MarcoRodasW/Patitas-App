@@ -9,7 +9,7 @@ Ejecuta `npm ci`. Configura `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_K
 - `src/navigation/StackTabsNavigation.tsx` define las pestañas y sus parámetros.
 - `src/screens/Home.tsx` muestra las mascotas de la cuenta, permite buscar por nombre o raza y guarda las favoritas por cuenta en el dispositivo.
 - `src/screens/Agenda.tsx` mantiene la rutina de ejemplo en memoria durante la sesión.
-- `src/screens/AddPet.tsx` registra nombre y edad. La foto, especie, raza y peso en kg son opcionales.
+- `src/screens/AddPet.tsx` y `src/screens/EditPet.tsx` comparten `src/components/PetForm.tsx`. La foto, especie, raza y peso en kg son opcionales.
 - `src/screens/PetDetail.tsx` muestra la ficha al tocar una tarjeta. Comparte las favoritas con Inicio mediante `src/navigation/HomeStack.tsx`.
 - `src/utils/supabase.ts` configura el cliente y la persistencia de sesión con AsyncStorage.
 - `src/context/AuthContext.tsx` restaura la sesión, escucha los cambios de autenticación y procesa enlaces de recuperación.
@@ -19,7 +19,9 @@ Ejecuta `npm ci`. Configura `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_K
 
 ## Mascotas
 
-Las migraciones de `supabase/migrations` ya están aplicadas en el proyecto de Patitas. Las cuentas autenticadas pueden leer y registrar sus propias mascotas en `public.pets`. Cada cuenta solo puede acceder a su carpeta del bucket privado `pet-images`.
+Las migraciones de `supabase/migrations` ya están aplicadas en el proyecto de Patitas. Las cuentas autenticadas pueden leer, registrar, editar y eliminar sus propias mascotas en `public.pets`. Cada cuenta solo puede acceder a su carpeta del bucket privado `pet-images`.
+
+Desde el detalle se puede editar el perfil o confirmar su eliminación. Al reemplazar o quitar una foto, la app guarda el cambio antes de borrar el archivo anterior. Al eliminar un perfil también quita su favorita local. Si otro perfil usa la foto, se conserva el archivo.
 
 Para mascotas menores de un año se guarda `age = 0`. Si se conoce la edad en meses, `age_months` admite valores de 0 a 11. Los perfiles previos conservan los datos originales.
 
