@@ -1,4 +1,5 @@
 import Moon from 'lucide-react-native/icons/moon';
+import LogOut from 'lucide-react-native/icons/log-out';
 import PawPrint from 'lucide-react-native/icons/paw-print';
 import Plus from 'lucide-react-native/icons/plus';
 import Sun from 'lucide-react-native/icons/sun';
@@ -11,6 +12,7 @@ import Checkbox from '@/components/Checkbox';
 import CustomButton from '@/components/CustomButton';
 import CustomInput from '@/components/CustomInput';
 import { useTheme } from '@/context/ThemeContext';
+import { useAuth } from '@/context/AuthContext';
 import { accent, pastel, radius, spacing, typography, useColors } from '@/theme';
 import { supabase } from '@/utils/supabase';
 
@@ -25,6 +27,7 @@ const initialTasks = [
 export default function Home() {
   const colors = useColors();
   const { toggleTheme } = useTheme();
+  const { signOut } = useAuth();
   const [tasks, setTasks] = useState(initialTasks);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -110,6 +113,7 @@ export default function Home() {
                   label={colors.dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
                   onPress={toggleTheme}
                 />
+                <CustomButton iconOnly icon={LogOut} label="Cerrar sesión" onPress={signOut} />
               </View>
 
               <Card tone={tone} style={styles.banner}>

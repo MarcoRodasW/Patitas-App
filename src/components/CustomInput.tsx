@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { radius, spacing, surfaceStyle, typography, useColors } from '@/theme';
 
@@ -8,10 +8,11 @@ export type InputProps = ComponentProps<typeof TextInput> & {
   icon?: LucideIcon;
   error?: string;
   hint?: string;
+  trailing?: ReactNode;
 };
 
 export default function CustomInput({
-  label, icon: Icon, error, hint, style, onFocus, onBlur, ...props
+  label, icon: Icon, error, hint, trailing, style, onFocus, onBlur, ...props
 }: InputProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
@@ -23,7 +24,8 @@ export default function CustomInput({
         ...surfaceStyle, borderColor, backgroundColor: colors.surface,
         borderRadius: props.multiline ? radius.md : radius.full,
         flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-        paddingHorizontal: spacing.lg, opacity: props.editable === false || props.readOnly ? 0.6 : 1,
+        paddingLeft: spacing.lg, paddingRight: trailing ? spacing.xs : spacing.lg,
+        opacity: props.editable === false || props.readOnly ? 0.6 : 1,
       }}>
         {Icon && <Icon color={colors.muted} size={20} />}
         <TextInput
@@ -40,6 +42,7 @@ export default function CustomInput({
             paddingVertical: spacing.md, textAlignVertical: props.multiline ? 'top' : 'center',
           }, style]}
         />
+        {trailing}
       </View>
       {!!(error || hint) && (
         <Text accessibilityLiveRegion="polite" style={[typography.bodySm, { color: error ? colors.error : colors.muted }]}>

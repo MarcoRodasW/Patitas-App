@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeProvider } from '@/context/ThemeContext';
+import { AuthProvider } from '@/context/AuthContext';
 import StackNavigator from '@/navigation/StackNavigator';
 import { fontAssets, useColors } from '@/theme';
 
@@ -33,7 +34,9 @@ function AppNavigation() {
         primary: colors.primary,
       },
     }}>
-      <StackNavigator />
+      <AuthProvider>
+        <StackNavigator />
+      </AuthProvider>
       <StatusBar style={colors.dark ? 'light' : 'dark'} />
     </NavigationContainer>
   );

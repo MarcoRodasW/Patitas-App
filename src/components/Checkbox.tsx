@@ -7,9 +7,10 @@ export type CheckboxProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  strikeThrough?: boolean;
 };
 
-export default function Checkbox({ label, checked, onChange, disabled }: CheckboxProps) {
+export default function Checkbox({ label, checked, onChange, disabled, strikeThrough = true }: CheckboxProps) {
   const colors = useColors();
   return (
     <Pressable
@@ -30,9 +31,9 @@ export default function Checkbox({ label, checked, onChange, disabled }: Checkbo
       }}>
         {checked && <Check size={18} color={colors.onPrimary} />}
       </View>
-      <Text style={[typography.bodyLg, {
-        flex: 1, color: checked ? colors.muted : colors.text,
-        textDecorationLine: checked ? 'line-through' : 'none',
+      <Text style={[strikeThrough ? typography.bodyLg : typography.bodySm, {
+        flex: 1, color: checked && strikeThrough ? colors.muted : colors.text,
+        textDecorationLine: checked && strikeThrough ? 'line-through' : 'none',
       }]}>{label}</Text>
     </Pressable>
   );
