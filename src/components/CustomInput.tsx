@@ -5,6 +5,7 @@ import { radius, spacing, surfaceStyle, typography, useColors } from '@/theme';
 
 export type InputProps = ComponentProps<typeof TextInput> & {
   label: string;
+  hideLabel?: boolean;
   icon?: LucideIcon;
   error?: string;
   hint?: string;
@@ -12,14 +13,14 @@ export type InputProps = ComponentProps<typeof TextInput> & {
 };
 
 export default function CustomInput({
-  label, icon: Icon, error, hint, trailing, style, onFocus, onBlur, ...props
+  label, hideLabel, icon: Icon, error, hint, trailing, style, onFocus, onBlur, ...props
 }: InputProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.error : focused ? colors.secondary : colors.border;
   return (
     <View style={{ gap: spacing.sm }}>
-      <Text style={[typography.labelLg, { color: colors.text }]}>{label}</Text>
+      {!hideLabel && <Text style={[typography.labelLg, { color: colors.text }]}>{label}</Text>}
       <View style={{
         ...surfaceStyle, borderColor, backgroundColor: colors.surface,
         borderRadius: props.multiline ? radius.md : radius.full,

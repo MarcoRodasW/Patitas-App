@@ -1,172 +1,206 @@
-import Moon from 'lucide-react-native/icons/moon';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import LogOut from 'lucide-react-native/icons/log-out';
+import Moon from 'lucide-react-native/icons/moon';
 import PawPrint from 'lucide-react-native/icons/paw-print';
 import Plus from 'lucide-react-native/icons/plus';
+import Search from 'lucide-react-native/icons/search';
+import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import Sun from 'lucide-react-native/icons/sun';
+import X from 'lucide-react-native/icons/x';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Card from '@/components/Card';
-import Checkbox from '@/components/Checkbox';
 import CustomButton from '@/components/CustomButton';
 import CustomInput from '@/components/CustomInput';
-import { useTheme } from '@/context/ThemeContext';
+import PetCard from '@/components/PetCard';
+import PetPlaceholder from '@/components/PetPlaceholder';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
+import { useFavoritePets } from '@/hooks/useFavoritePets';
+import type { RootStackParamList } from '@/navigation/StackNavigator';
 import { accent, pastel, radius, spacing, typography, useColors } from '@/theme';
-import { supabase } from '@/utils/supabase';
+import { getPets, type Pet } from '@/utils/pets';
 
-type Todo = { id: string | number; name: string };
+const filters = ['Todas', 'Favoritas', 'Sin foto'] as const;
+const backgrounds = [pastel.pink, pastel.amber, pastel.mint, pastel.sky, pastel.lavender];
 
-const initialTasks = [
-  { label: 'Servir el desayuno', checked: true },
-  { label: 'Cambiar el agua', checked: false },
-  { label: 'Salir a pasear', checked: false },
-];
+function normalize(value: string) {
+  return value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
 
 export default function Home() {
   const colors = useColors();
   const { toggleTheme } = useTheme();
-  const { signOut } = useAuth();
-  const [tasks, setTasks] = useState(initialTasks);
-  const [name, setName] = useState('');
-  const [error, setError] = useState('');
-  const [todos, setTodos] = useState<Todo[]>([]);
+  const { signOut, session } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const focused = useIsFocused();
+  const { favorites, toggleFavorite, storageError } = useFavoritePets(session?.user.id);
+  const [search, setSearch] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [filter, setFilter] = useState<typeof filters[number]>('Todas');
+  const [pets, setPets] = useState<Pet[]>([]);
+  const [reload, setReload] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
+  function refreshPets() {
+    setStatus('loading');
+    setReload(value => value + 1);
+  }
+
   useEffect(() => {
-    if (status !== 'loading') return;
+    if (!focused) return;
     const controller = new AbortController();
-
-    async function getTodos() {
-      try {
-        const { data, error } = await supabase
-          .from('todos')
-          .select('id, name')
-          .abortSignal(controller.signal);
+    getPets(controller.signal)
+      .then(data => {
         if (controller.signal.aborted) return;
-        if (error) throw error;
-        setTodos(data);
+        setPets(data);
         setStatus('ready');
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.warn('Error al consultar todos en Supabase', error);
-        setStatus('error');
-      }
-    }
-
-    void getTodos();
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus('error');
+      });
     return () => controller.abort();
-  }, [status]);
-  const completed = tasks.filter(task => task.checked).length;
-  const tone = completed === tasks.length ? 'mint' : 'amber';
-  const ink = pastel[tone].text;
+  }, [focused, reload]);
 
-  function addTask() {
-    const label = name.trim();
-    if (!label) {
-      setError('Escribe el cuidado que quieres agregar.');
-      return;
-    }
-    if (tasks.some(task => task.label.toLowerCase() === label.toLowerCase())) {
-      setError('Este cuidado ya está en tu lista.');
-      return;
-    }
-    setTasks([...tasks, { label, checked: false }]);
-    setName('');
-    Keyboard.dismiss();
+  const query = normalize(search);
+  const visiblePets = pets.filter(pet => {
+    if (filter === 'Favoritas' && !favorites.includes(pet.id)) return false;
+    if (filter === 'Sin foto' && pet.image_path) return false;
+    return normalize(pet.name + ' ' + (pet.breed ?? '')).includes(query);
+  });
+
+  function clearFilters() {
+    setSearch('');
+    setFilter('Todas');
+    setShowFilters(false);
+  }
+
+  function addPet() {
+    clearFilters();
+    navigation.navigate('AddPet');
   }
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.fill}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
-        <FlatList
-          contentContainerStyle={styles.page}
-          keyboardShouldPersistTaps="handled"
-          data={todos}
-          keyExtractor={item => String(item.id)}
-          renderItem={({ item }) => (
-            <Card>
-              <Text style={[typography.bodyLg, { color: colors.text }]}>{item.name}</Text>
-            </Card>
-          )}
-          ListEmptyComponent={
-            status === 'loading' ? (
-              <ActivityIndicator accessibilityLabel="Cargando pendientes" color={colors.primary} />
-            ) : status === 'error' ? (
-              <Card>
-                <Text style={[typography.bodyMd, { color: colors.error }]}>No pudimos cargar tus pendientes.</Text>
-                <CustomButton label="Reintentar" onPress={() => setStatus('loading')} />
-              </Card>
-            ) : (
-              <Text style={[typography.bodyMd, { color: colors.muted }]}>No tienes pendientes.</Text>
-            )
-          }
-          ListHeaderComponent={
-            <View style={{ gap: spacing.xl }}>
-              <View style={styles.row}>
-                <PawPrint size={30} color={accent} />
-                <Text style={[typography.displayMobile, { color: colors.primary, flex: 1 }]}>Patitas</Text>
-                <CustomButton
-                  iconOnly
-                  icon={colors.dark ? Sun : Moon}
-                  label={colors.dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-                  onPress={toggleTheme}
-                />
-                <CustomButton iconOnly icon={LogOut} label="Cerrar sesión" onPress={signOut} />
-              </View>
-
-              <Card tone={tone} style={styles.banner}>
-                <View style={styles.row}>
-                  <Text style={[typography.headlineMd, { color: ink, flex: 1 }]}>
-                    {completed === tasks.length ? '¡Todo listo por hoy!' : 'Cuidados de hoy'}
-                  </Text>
-                  <Text accessibilityLiveRegion="polite" style={[typography.monoSm, { color: ink }]}>
-                    {completed} de {tasks.length}
-                  </Text>
-                </View>
-                <View style={[styles.track, { backgroundColor: ink + '20' }]}>
-                  <View style={[styles.track, { backgroundColor: ink, width: `${completed / tasks.length * 100}%` }]} />
-                </View>
-              </Card>
-
-              <Card style={{ gap: spacing.xs }}>
-                <Text style={[typography.titleLg, { color: colors.text }]}>Mi rutina</Text>
-                {tasks.map(task => (
-                  <Checkbox
-                    key={task.label}
-                    {...task}
-                    onChange={checked => setTasks(tasks.map(item => item === task ? { ...item, checked } : item))}
-                  />
-                ))}
-              </Card>
-
-              <View style={{ gap: spacing.lg }}>
-                <CustomInput
-                  label="Nuevo cuidado"
-                  icon={PawPrint}
-                  placeholder="Ej. Cepillar el pelaje"
-                  value={name}
-                  error={error}
-                  onChangeText={text => { setName(text); setError(''); }}
-                  onSubmitEditing={addTask}
-                  returnKeyType="done"
-                />
-                <CustomButton label="Agregar cuidado" icon={Plus} onPress={addTask} />
-              </View>
-              <Text style={[typography.headlineMd, { color: colors.text }]}>Mis pendientes</Text>
+      <FlatList
+        contentContainerStyle={styles.page}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        data={visiblePets}
+        keyExtractor={item => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.columns}
+        refreshing={status === 'loading' && pets.length > 0}
+        onRefresh={refreshPets}
+        renderItem={({ item, index }) => (
+          <PetCard
+            pet={item}
+            favorite={favorites.includes(item.id)}
+            onToggle={() => toggleFavorite(item.id)}
+            background={backgrounds[index % backgrounds.length].background}
+          />
+        )}
+        ListHeaderComponent={
+          <View style={{ gap: spacing.lg }}>
+            <View style={styles.row}>
+              <PawPrint size={30} color={accent} />
+              <Text style={[typography.displayMobile, { color: colors.primary, flex: 1 }]}>Patitas</Text>
+              <CustomButton
+                iconOnly
+                icon={colors.dark ? Sun : Moon}
+                label={colors.dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+                onPress={toggleTheme}
+              />
+              <CustomButton iconOnly icon={LogOut} label="Cerrar sesión" onPress={signOut} />
             </View>
-          }
-        />
-      </KeyboardAvoidingView>
+            <View style={styles.row}>
+              <View style={styles.fill}>
+                <CustomInput
+                  label="Buscar por nombre o raza" hideLabel icon={Search}
+                  placeholder="Nombre o raza…" returnKeyType="search"
+                  autoCorrect={false} value={search} onChangeText={setSearch}
+                  style={typography.bodySm}
+                  trailing={search ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Borrar búsqueda"
+                      onPress={() => setSearch('')} style={styles.clear}>
+                      <X size={17} color={colors.muted} />
+                    </Pressable>
+                  ) : undefined}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button" accessibilityLabel="Filtrar mascotas"
+                accessibilityState={{ expanded: showFilters }}
+                onPress={() => setShowFilters(!showFilters)}
+                style={({ pressed }) => [styles.filter, { opacity: pressed ? 0.75 : 1 }]}>
+                <SlidersHorizontal size={20} color={pastel.amber.text} />
+              </Pressable>
+            </View>
+            {showFilters ? (
+              <View style={styles.options}>
+                {filters.map(option => (
+                  <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: filter === option }}
+                    onPress={() => setFilter(option)}
+                    style={[styles.chip, { backgroundColor: filter === option ? pastel.amber.background : colors.surface }]}>
+                    <Text style={[typography.labelMd, { color: filter === option ? pastel.amber.text : colors.text }]}>{option}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : filter !== 'Todas' && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Quitar filtro" onPress={() => setFilter('Todas')}
+                style={[styles.chip, { alignSelf: 'flex-start', backgroundColor: pastel.amber.background }]}>
+                <Text style={[typography.labelMd, { color: pastel.amber.text }]}>{filter}</Text>
+                <X size={14} color={pastel.amber.text} />
+              </Pressable>
+            )}
+            <View style={styles.row}>
+              <Text style={[typography.headlineMd, { color: colors.primary, flex: 1 }]}>Tus mascotas</Text>
+              <CustomButton iconOnly icon={Plus} label="Agregar mascota" onPress={addPet} />
+            </View>
+            {storageError && (
+              <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.error }]}>
+                No pudimos guardar tus favoritas en este dispositivo.
+              </Text>
+            )}
+            {status === 'error' && (
+              <Card>
+                <Text style={[typography.bodyMd, { color: colors.error }]}>No pudimos cargar tus mascotas.</Text>
+                <CustomButton label="Reintentar" onPress={refreshPets} />
+              </Card>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          status === 'loading' ? (
+            <ActivityIndicator accessibilityLabel="Cargando mascotas" color={colors.primary} />
+          ) : status === 'ready' ? (
+            <Card style={styles.empty}>
+              <View style={styles.emptyArt}><PetPlaceholder background={pastel.amber.background} /></View>
+              <Text style={[typography.titleLg, { color: colors.text, textAlign: 'center' }]}>
+                {pets.length ? 'No encontramos coincidencias' : 'Agrega tu primera mascota'}
+              </Text>
+              <CustomButton label={pets.length ? 'Limpiar búsqueda y filtros' : 'Agregar mi mascota'}
+                onPress={pets.length ? clearFilters : addPet} />
+            </Card>
+          ) : undefined
+        }
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  page: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: spacing.page, gap: spacing.xl },
+  page: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: spacing.page, gap: spacing.md },
+  columns: { justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  banner: { padding: spacing.xl, gap: spacing.lg },
-  track: { height: 8, borderRadius: radius.full },
+  clear: { width: 40, height: 44, justifyContent: 'center', alignItems: 'center' },
+  filter: { backgroundColor: accent, width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  options: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+  chip: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.full, flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
+  empty: { alignItems: 'center', gap: spacing.lg, padding: spacing.xl },
+  emptyArt: { width: 136, height: 119, overflow: 'hidden', borderRadius: radius.xl },
 });

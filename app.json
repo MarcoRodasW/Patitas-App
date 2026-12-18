@@ -6,6 +6,16 @@
     "orientation": "portrait",
     "scheme": "patitasapp",
     "userInterfaceStyle": "automatic",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Elige una foto de tu mascota para su perfil en Patitas.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ],
     "android": {
       "predictiveBackGestureEnabled": false
     },

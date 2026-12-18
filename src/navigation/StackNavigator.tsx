@@ -5,11 +5,13 @@ import { useAuth } from '@/context/AuthContext';
 import Login from '@/screens/Login';
 import Register from '@/screens/Register';
 import ResetPassword from '@/screens/ResetPassword';
+import AddPet from '@/screens/AddPet';
 
 export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
   ResetPassword: undefined;
+  AddPet: undefined;
   MainTabs: NavigatorScreenParams<TabsParamList> | undefined;
 };
 
@@ -22,7 +24,10 @@ export default function StackNavigator() {
       {session && recovering ? (
         <Stack.Screen name="ResetPassword" component={ResetPassword} />
       ) : session ? (
-        <Stack.Screen navigationKey={session.user.id} name="MainTabs" component={TabsNavigator} />
+        <Stack.Group navigationKey={session.user.id}>
+          <Stack.Screen name="MainTabs" component={TabsNavigator} />
+          <Stack.Screen name="AddPet" component={AddPet} options={{ title: 'Agregar mascota' }} />
+        </Stack.Group>
       ) : (
         <>
           <Stack.Screen name="Login" component={Login} options={{ title: 'Iniciar sesión' }} />
